@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Fashion Inspiration Library</title>
+    <style>
+      body { margin: 0; font-family: Arial, sans-serif; background: #f7f5f1; color: #1e2528; }
+      header { padding: 28px 32px; background: white; border-bottom: 1px solid #ded8cf; }
+      main { padding: 24px 32px; display: grid; gap: 18px; }
+      form, .search { display: flex; flex-wrap: wrap; gap: 10px; background: white; border: 1px solid #ded8cf; border-radius: 8px; padding: 14px; }
+      input, button { padding: 10px; border-radius: 6px; border: 1px solid #cfc8bd; }
+      button { background: #1e2528; color: white; cursor: pointer; }
+      .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 16px; }
+      article { background: white; border: 1px solid #ded8cf; border-radius: 8px; overflow: hidden; }
+      img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; background: #e8e2d8; }
+      section { padding: 14px; }
+      .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+      .chips span { background: #f1eadf; border-radius: 999px; padding: 5px 8px; font-size: 12px; }
+    </style>
+  </head>
+  <body>
+    <header><h1>Fashion Image Library</h1><p>Static fallback served by the Java backend</p></header>
+    <main>
+      <form id="upload">
+        <input name="file" type="file" accept="image/*" required />
+        <input name="designer" value="Alison" placeholder="Designer" />
+        <input name="capturedAt" type="date" value="2026-05-31" />
+        <input name="continent" value="Europe" placeholder="Continent" />
+        <input name="country" value="France" placeholder="Country" />
+        <input name="city" value="Paris" placeholder="City" />
+        <button>Upload + classify</button>
+      </form>
+      <div class="search"><input id="search" placeholder="Search library" /><button id="clear">Clear</button></div>
+      <div class="grid" id="grid"></div>
+    </main>
+    <script>
+      async function load(search = '') {
+        const res = await fetch('/api/images?search=' + encodeURIComponent(search));
+        const images = await res.json();
+        grid.innerHTML = images.map(img => `<article><img src="${img.imageUrl}" alt=""><section><strong>${img.attributes.garmentType}</strong><p>${img.description}</p><div class="chips">${['style','material','pattern','season','occasion'].map(k => `<span>${img.attributes[k]}</span>`).join('')}</div></section></article>`).join('');
+      }
+      upload.onsubmit = async e => {
+        e.preventDefault();
+        await fetch('/api/images', { method: 'POST', body: new FormData(upload) });
+        upload.reset();
+        load();
+      };
+      search.oninput = e => load(e.target.value);
+      clear.onclick = () => { search.value = ''; load(); };
+      load();
+    </script>
+  </body>
+</html>
