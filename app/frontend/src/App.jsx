@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { createRoot } from 'react-dom/client';
-import { Filter, Search, Sparkles, Upload } from 'lucide-react';
+import { Filter, Search, Upload } from 'lucide-react';
 import './styles.css';
 
 const filterFields = ['garmentType', 'style', 'material', 'colorPalette', 'pattern', 'occasion', 'consumerProfile', 'continent', 'country', 'city', 'year', 'month', 'season', 'designer'];
@@ -14,6 +14,8 @@ function App() {
   const [filters, setFilters] = useState({});
   const [query, setQuery] = useState({ search: '' });
   const [uploading, setUploading] = useState(false);
+  const [status, setStatus] = useState('');
+  const [showFilters, setShowFilters] = useState(false);
   const [form, setForm] = useState({ designer: 'Alison', capturedAt: '2026-05-31', continent: 'Europe', country: 'France', city: 'Paris' });
 
   async function refresh(nextQuery = query) {
@@ -26,6 +28,11 @@ function App() {
     setFilters(await filterRes.json());
   }
 
+  async function refreshFilters() {
+    const filterRes = await fetch('/api/filters');
+    setFilters(await filterRes.json());
+  }
+
   useEffect(() => { refresh(); }, []);
 
   async function uploadImage(event) {
@@ -33,13 +40,25 @@ function App() {
     const file = event.currentTarget.file.files[0];
     if (!file) return;
     setUploading(true);
-    const body = new FormData();
-    body.append('file', file);
-    Object.entries(form).forEach(([key, value]) => body.append(key, value));
-    await fetch('/api/images', { method: 'POST', body });
-    event.currentTarget.reset();
-    setUploading(false);
-    await refresh();
+    setStatus('Preparing image...');
+    try {
+      const preparedFile = await prepareImage(file);
+      setStatus('Uploading and classifying...');
+      const body = new FormData();
+      body.append('file', preparedFile);
+      Object.entries(form).forEach(([key, value]) => body.append(key, value));
+      const response = await fetch('/api/images', { method: 'POST', body });
+      if (!response.ok) throw new Error('Upload failed');
+      const record = await response.json();
+      setImages(current => [record, ...current]);
+      event.currentTarget.reset();
+      setStatus('Added to library');
+      refreshFilters();
+    } catch (error) {
+      setStatus(error.message || 'Upload failed');
+    } finally {
+      setUploading(false);
+    }
   }
 
   function setFilter(field, value) {
@@ -54,14 +73,19 @@ function App() {
     <main>
       <header className="topbar">
         <div>
-          <p className="eyebrow">Designer inspiration intelligence</p>
           <h1>Fashion Image Library</h1>
         </div>
-        <div className="stat"><Sparkles size={18} /> {images.length} matches</div>
+        <div className="stat">{images.length} matches</div>
       </header>
 
-      <section className="workspace">
-        <aside className="panel upload-panel">
+      <section className="command-center">
+        <div className="searchbar">
+          <Search size={19} />
+          <input value={query.search || ''} placeholder="Search descriptions, metadata, notes, or tags" onChange={e => setFilter('search', e.target.value)} />
+          <button type="button" onClick={() => { setQuery({ search: '' }); refresh({ search: '' }); }}>Clear {activeCount ? `(${activeCount})` : ''}</button>
+        </div>
+
+        <section className="upload-strip">
           <h2><Upload size={18} /> Upload</h2>
           <form onSubmit={uploadImage}>
             <input name="file" type="file" accept="image/*" />
@@ -74,8 +98,14 @@ function App() {
             </div>
             <button disabled={uploading}>{uploading ? 'Classifying...' : 'Upload + classify'}</button>
           </form>
+          {status && <p className="status">{status}</p>}
+        </section>
 
-          <h2><Filter size={18} /> Filters</h2>
+        <section className="filter-block">
+          <button type="button" className="filter-toggle" onClick={() => setShowFilters(value => !value)}>
+            <Filter size={17} /> {showFilters ? 'Hide filters' : 'Advanced filters'}
+          </button>
+          {showFilters && (
           <div className="filters">
             {filterFields.map(field => (
               <label key={field}>
@@ -87,22 +117,38 @@ function App() {
               </label>
             ))}
           </div>
-        </aside>
+          )}
+        </section>
+      </section>
 
-        <section className="library">
-          <div className="searchbar">
-            <Search size={19} />
-            <input value={query.search || ''} placeholder="Search descriptions, metadata, notes, or tags" onChange={e => setFilter('search', e.target.value)} />
-            <button onClick={() => { setQuery({ search: '' }); refresh({ search: '' }); }}>Clear {activeCount ? `(${activeCount})` : ''}</button>
-          </div>
-
+      <section className="library">
           <div className="grid">
             {images.map(image => <ImageCard key={image.id} image={image} onSaved={() => refresh()} />)}
           </div>
-        </section>
       </section>
     </main>
   );
+}
+
+async function prepareImage(file) {
+  if (!file.type.startsWith('image/') || file.size < 1_500_000) {
+    return file;
+  }
+
+  const bitmap = await createImageBitmap(file);
+  const maxSide = 1400;
+  const ratio = Math.min(1, maxSide / Math.max(bitmap.width, bitmap.height));
+  const width = Math.round(bitmap.width * ratio);
+  const height = Math.round(bitmap.height * ratio);
+  const canvas = document.createElement('canvas');
+  canvas.width = width;
+  canvas.height = height;
+  canvas.getContext('2d').drawImage(bitmap, 0, 0, width, height);
+
+  const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/jpeg', 0.82));
+  if (!blob) return file;
+  const baseName = file.name.replace(/\.[^.]+$/, '');
+  return new File([blob], `${baseName}.jpg`, { type: 'image/jpeg' });
 }
 
 function ImageCard({ image, onSaved }) {
