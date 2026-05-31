@@ -1,0 +1,14 @@
+[
+  {"image":"001_paris_embroidered_linen_blouse.jpg","garmentType":"Blouse","style":"Contemporary casual","material":"Linen","occasion":"Day-to-day inspiration","country":"France","city":"Paris"},
+  {"image":"002_tokyo_denim_street_jacket.jpg","garmentType":"Jacket","style":"Streetwear","material":"Denim","occasion":"Street style","country":"Japan","city":"Tokyo"},
+  {"image":"003_milan_tailored_wool_coat.jpg","garmentType":"Coat","style":"Tailored","material":"Wool","occasion":"Workwear","country":"Italy","city":"Milan"},
+  {"image":"004_marrakech_artisan_market_dress.jpg","garmentType":"Dress","style":"Artisanal","material":"Mixed natural fibers","occasion":"Travel/resort","country":"Morocco","city":"Marrakech"},
+  {"image":"005_newyork_minimal_cotton_shirt.jpg","garmentType":"Shirt","style":"Minimalist","material":"Cotton","occasion":"Day-to-day inspiration","country":"United States","city":"New York"},
+  {"image":"006_london_vintage_plaid_skirt.jpg","garmentType":"Skirt","style":"Vintage","material":"Mixed natural fibers","occasion":"Day-to-day inspiration","country":"United Kingdom","city":"London"},
+  {"image":"007_seoul_leather_street_jacket.jpg","garmentType":"Jacket","style":"Streetwear","material":"Leather","occasion":"Street style","country":"South Korea","city":"Seoul"},
+  {"image":"008_copenhagen_linen_minimal_dress.jpg","garmentType":"Dress","style":"Minimalist","material":"Linen","occasion":"Day-to-day inspiration","country":"Denmark","city":"Copenhagen"},
+  {"image":"009_lagos_print_party_dress.jpg","garmentType":"Dress","style":"Contemporary casual","material":"Mixed natural fibers","occasion":"Occasionwear","country":"Nigeria","city":"Lagos"},
+  {"image":"010_mexicocity_artisan_embroidered_blouse.jpg","garmentType":"Blouse","style":"Artisanal","material":"Mixed natural fibers","occasion":"Day-to-day inspiration","country":"Mexico","city":"Mexico City"},
+  {"image":"011_sydney_resort_silk_dress.jpg","garmentType":"Dress","style":"Contemporary casual","material":"Silk","occasion":"Travel/resort","country":"Australia","city":"Sydney"},
+  {"image":"012_berlin_street_trouser.jpg","garmentType":"Trousers","style":"Streetwear","material":"Mixed natural fibers","occasion":"Street style","country":"Germany","city":"Berlin"}
+]

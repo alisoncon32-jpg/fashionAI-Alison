@@ -1,0 +1,9 @@
+app/backend/build/
+app/backend/data/
+app/frontend/dist/
+app/frontend/node_modules/
+tests/build/
+tests/sources.txt
+tests/tmp/
+work/
+.DS_Store
