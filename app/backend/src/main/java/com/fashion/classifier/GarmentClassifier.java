@@ -14,7 +14,24 @@ import java.util.zip.CRC32;
 import javax.imageio.ImageIO;
 
 public class GarmentClassifier {
+    private final OpenAIVisionClassifier openAI = new OpenAIVisionClassifier();
+
     public ClassificationResult classify(Path imagePath, String originalName, Map<String, String> context) {
+        return openAI.classify(imagePath, originalName, context)
+                .map(result -> enrichWithUploadContext(result, context))
+                .orElseGet(() -> localClassify(imagePath, originalName, context));
+    }
+
+    private ClassificationResult enrichWithUploadContext(ClassificationResult result, Map<String, String> context) {
+        result.attributes().put("continent", valueOr(context.get("continent"), "Unspecified"));
+        result.attributes().put("country", valueOr(context.get("country"), "Unspecified"));
+        result.attributes().put("city", valueOr(context.get("city"), "Unspecified"));
+        result.attributes().put("year", yearFrom(context.getOrDefault("capturedAt", "")));
+        result.attributes().put("month", monthFrom(context.getOrDefault("capturedAt", "")));
+        return result;
+    }
+
+    private ClassificationResult localClassify(Path imagePath, String originalName, Map<String, String> context) {
         String hints = originalName.toLowerCase(Locale.ROOT).replaceAll("[^a-z0-9]+", " ");
         VisualProfile profile = visualProfile(imagePath);
         Map<String, String> attrs = new LinkedHashMap<>();
@@ -41,6 +58,7 @@ public class GarmentClassifier {
         attrs.put("culturalInfluence", inferredCulturalInfluence(profile, attrs));
         attrs.put("trendNotes", trendNotes(attrs));
         attrs.put("visualSignature", profile.signature);
+        attrs.put("classificationSource", "Local fallback heuristic");
         attrs.put("continent", valueOr(context.get("continent"), "Unspecified"));
         attrs.put("country", valueOr(context.get("country"), "Unspecified"));
         attrs.put("city", valueOr(context.get("city"), "Unspecified"));

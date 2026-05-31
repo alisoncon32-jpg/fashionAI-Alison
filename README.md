@@ -1,15 +1,16 @@
 # Fashion Garment Classification & Inspiration Web App
 
-A lightweight Java + React proof of concept for organizing fashion inspiration photos. Designers can upload images, receive AI-like garment metadata, search/filter the visual library, and add their own searchable annotations.
+A lightweight Java + React proof of concept for organizing fashion inspiration photos. Designers can upload images, receive multimodal AI garment metadata, search/filter the visual library, and add their own searchable annotations.
 
 ## Stack
 
 - Backend: Java 24, built-in `HttpServer`, no Maven/Gradle required
 - Frontend: React + Vite source in `app/frontend`
-- Storage: local filesystem JSON/image files under `app/backend/data`
+- AI: OpenAI Responses API vision model when `OPENAI_API_KEY` is configured; local heuristic fallback otherwise
+- Storage: local filesystem image files under `app/backend/data/uploads`; in-memory metadata for the POC
 - Tests: Java assertion-based unit/integration tests and a Node end-to-end smoke test
 
-The classifier is deterministic for local review: it produces rich descriptions and structured fields from upload context, filename hints, and image color analysis. `app/backend/src/main/java/com/fashion/classifier/GarmentClassifier.java` is the integration point for replacing this with OpenAI, Gemini, Claude, or another multimodal model.
+`app/backend/src/main/java/com/fashion/classifier/OpenAIVisionClassifier.java` sends each uploaded image to a multimodal model and asks for a rich description plus structured fashion attributes. `GarmentClassifier.java` keeps a local fallback so the app still runs without credentials, but the fallback is not a substitute for real model quality.
 
 ## Repository Structure
 
@@ -28,10 +29,14 @@ Start the Java API:
 
 ```bash
 cd app/backend
+export OPENAI_API_KEY=your_api_key_here
+# optional: export OPENAI_MODEL=gpt-4.1
 ./run.sh
 ```
 
 The API runs at `http://localhost:8080`.
+
+If `OPENAI_API_KEY` is not set, uploads still work, but classification uses a local heuristic fallback and will be less accurate.
 
 For the React UI:
 
@@ -48,7 +53,7 @@ If you prefer not to install frontend packages, the backend also serves the chec
 ## Core Workflow
 
 1. Upload a garment image with optional designer, date, and location context.
-2. The Java classifier returns a natural-language description and structured metadata: garment type, style, material, color palette, pattern, season, occasion, consumer profile, trend notes, and location context.
+2. The backend sends the image to a multimodal AI model and returns a natural-language description plus structured metadata: garment type, style, material, color palette, pattern, season, occasion, consumer profile, cultural influence, trend notes, and location context.
 3. The image library renders as a visual grid.
 4. Filters are generated dynamically from the stored data, including fashion and contextual fields.
 5. Full-text search covers AI descriptions, metadata, and designer annotations.
@@ -78,18 +83,18 @@ node eval/evaluate_model.mjs
 
 The included fixture simulates a 60-image labeled evaluation set across garment type, style, material, occasion, and location context. In a production evaluation, replace `eval/labeled_set.json` with 50-100 real open-source garment/street-fashion images and manually labeled expected attributes.
 
-Current local fixture results are intentionally transparent: the deterministic classifier performs best when useful context is supplied in filename/location fields, and struggles on material/pattern nuance that normally requires a true vision-language model.
+Current local fixture results are intentionally transparent: the fallback classifier performs best when useful context is supplied in filename/location fields, and struggles on material/pattern nuance. Real project evaluation should be run with `OPENAI_API_KEY` enabled so the multimodal model is evaluated, not the fallback.
 
 ## Product Trade-offs
 
-- No API key is required, so reviewers can run the workflow immediately.
-- The classifier is structured like a multimodal response parser, but image understanding is intentionally approximate.
+- The app can run without an API key, but accurate classification requires a multimodal model.
+- The fallback exists for local demo resilience only; it should not be presented as production AI quality.
 - Local JSON persistence keeps setup simple; a team deployment should use Postgres/S3 or similar.
 - The UI favors fast upload, dynamic filtering, and annotation clarity over account management or collaboration features.
 
 ## Next Improvements
 
-- Swap the deterministic classifier with a multimodal model and keep the same `ClassificationResult` contract.
+- Persist metadata in a real database so AI results survive backend restarts.
 - Add authenticated designer profiles and shared team libraries.
 - Store vector embeddings for semantic image/text search.
 - Expand evaluation with real labeled images from Pexels, DeepFashion, Fashionpedia, or a team-owned image library.
