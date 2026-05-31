@@ -12,6 +12,9 @@ public class ImageRepositoryFilterTest {
         assert repo.search(Map.of("year", "2025", "city", "Tokyo")).size() == 1 : "time + city filter";
         assert repo.search(Map.of("garmentType", "Blouse", "search", "embroidered")).size() == 1 : "search + garment filter";
         assert repo.filters().get("city").contains("Paris") : "dynamic city filter generated";
+        assert repo.filters().containsKey("trendNotes") : "trend notes filter field generated";
+        assert repo.filters().containsKey("designer") : "designer filter field generated";
+        assert repo.filters().containsKey("month") : "month filter field generated";
         System.out.println("ImageRepositoryFilterTest passed");
     }
 
@@ -31,6 +34,13 @@ public class ImageRepositoryFilterTest {
         r.attributes.put("month", month);
         r.attributes.put("garmentType", garmentType);
         r.attributes.put("season", season);
+        r.attributes.put("style", "Artisanal");
+        r.attributes.put("material", "Linen");
+        r.attributes.put("colorPalette", "Warm neutral");
+        r.attributes.put("pattern", "Embroidered");
+        r.attributes.put("occasion", "Travel/resort");
+        r.attributes.put("consumerProfile", "Craft-focused buyer");
+        r.attributes.put("trendNotes", "embroidered neckline and artisan market details");
         return r;
     }
 }

@@ -6,7 +6,7 @@
 
 * { box-sizing: border-box; }
 body { margin: 0; }
-button, input, textarea { font: inherit; }
+button, input, select, textarea { font: inherit; }
 button { cursor: pointer; }
 
 main {
@@ -69,7 +69,15 @@ h2 {
   padding: 32px 24px 44px;
 }
 
+.search-tools {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  max-width: 864px;
+}
+
 .searchbar {
+  flex: 1;
   max-width: 672px;
   height: 50px;
   display: grid;
@@ -95,6 +103,105 @@ h2 {
 
 .searchbar input::placeholder {
   color: #85858d;
+}
+
+.filter-action {
+  height: 50px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border: 1px solid #d9dae1;
+  border-radius: 10px;
+  background: #ffffff;
+  color: #11131b;
+  padding: 0 16px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.filter-action.active,
+.filter-action:hover {
+  border-color: #b9bbc7;
+  background: #f7f7fa;
+}
+
+.filter-panel {
+  max-width: 864px;
+  margin-top: 14px;
+  border: 1px solid #e0e1e7;
+  border-radius: 10px;
+  background: #ffffff;
+  padding: 16px;
+}
+
+.filter-panel-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+
+.filter-panel-heading h2 {
+  font-size: 16px;
+}
+
+.clear-filters {
+  border: 0;
+  background: transparent;
+  color: #747487;
+  font-weight: 700;
+}
+
+.filter-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  gap: 12px;
+}
+
+.filter-grid label span {
+  display: block;
+  color: #6f7283;
+  font-size: 12px;
+  font-weight: 650;
+  margin-bottom: 6px;
+}
+
+.filter-grid select {
+  width: 100%;
+  min-width: 0;
+  border: 1px solid #d9dae1;
+  border-radius: 8px;
+  background: #f7f7fa;
+  color: #11131b;
+  padding: 9px 10px;
+}
+
+.filter-empty {
+  margin: 0;
+  color: #6f7283;
+}
+
+.active-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  max-width: 864px;
+  margin-top: 12px;
+}
+
+.active-filters button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border: 0;
+  border-radius: 999px;
+  background: #080716;
+  color: #ffffff;
+  padding: 7px 11px;
+  font-size: 13px;
+  font-weight: 650;
 }
 
 .tag-section {
@@ -378,6 +485,15 @@ dd { margin: 0; }
 
   .home-shell {
     padding: 24px 18px 40px;
+  }
+
+  .search-tools {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .searchbar {
+    max-width: none;
   }
 
   .section-heading {

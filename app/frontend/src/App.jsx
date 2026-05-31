@@ -1,9 +1,27 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
-import { HelpCircle, Image, Plus, Search, Sparkles, Upload } from 'lucide-react';
+import { Filter, HelpCircle, Image, Plus, Search, Sparkles, Upload, X } from 'lucide-react';
 import './styles.css';
 
 const popularTags = ['Dresses', 'Casual Wear', 'Evening Wear', 'Streetwear', 'Vintage', 'Minimalist', 'Prints & Patterns', 'Accessories'];
+
+const filterFields = [
+  'garmentType',
+  'style',
+  'material',
+  'colorPalette',
+  'pattern',
+  'occasion',
+  'consumerProfile',
+  'trendNotes',
+  'continent',
+  'country',
+  'city',
+  'year',
+  'month',
+  'season',
+  'designer'
+];
 
 const categories = [
   { id: 'all', label: 'All Images' },
@@ -19,8 +37,10 @@ function label(field) {
 function App() {
   const fileInputRef = useRef(null);
   const [images, setImages] = useState([]);
+  const [filters, setFilters] = useState({});
   const [query, setQuery] = useState({ search: '' });
   const [selectedCategory, setSelectedCategory] = useState('all');
+  const [showFilters, setShowFilters] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [status, setStatus] = useState('');
   const [form] = useState({
@@ -33,8 +53,12 @@ function App() {
 
   async function refresh(nextQuery = query) {
     const params = new URLSearchParams(Object.entries(nextQuery).filter(([, v]) => v));
-    const imageRes = await fetch(`/api/images?${params}`);
+    const [imageRes, filterRes] = await Promise.all([
+      fetch(`/api/images?${params}`),
+      fetch('/api/filters')
+    ]);
     setImages(await imageRes.json());
+    setFilters(await filterRes.json());
   }
 
   useEffect(() => { refresh(); }, []);
@@ -71,6 +95,7 @@ function App() {
       if (!response.ok) throw new Error('Upload failed');
       const record = await response.json();
       setImages(current => [record, ...current]);
+      refresh(query);
       setSelectedCategory('all');
       setStatus('Image added');
     } catch (error) {
@@ -82,7 +107,7 @@ function App() {
   }
 
   function updateSearch(value) {
-    const next = { search: value };
+    const next = { ...query, search: value };
     setQuery(next);
     refresh(next);
   }
@@ -90,6 +115,22 @@ function App() {
   function applyTag(tag) {
     updateSearch(tag);
   }
+
+  function updateFilter(field, value) {
+    const next = { ...query, [field]: value };
+    if (!value) delete next[field];
+    setQuery(next);
+    refresh(next);
+  }
+
+  function clearFilters() {
+    const next = { search: query.search || '' };
+    setQuery(next);
+    refresh(next);
+  }
+
+  const activeFilterEntries = useMemo(() => Object.entries(query).filter(([key, value]) => key !== 'search' && value), [query]);
+  const hasFilterOptions = useMemo(() => filterFields.some(field => (filters[field] || []).length > 0), [filters]);
 
   return (
     <main>
@@ -102,10 +143,49 @@ function App() {
       </header>
 
       <section className="home-shell">
-        <div className="searchbar">
-          <Search size={21} />
-          <input value={query.search} placeholder="Search images, categories, or tags..." onChange={event => updateSearch(event.target.value)} />
+        <div className="search-tools">
+          <div className="searchbar">
+            <Search size={21} />
+            <input value={query.search} placeholder="Search images, categories, or tags..." onChange={event => updateSearch(event.target.value)} />
+          </div>
+          <button type="button" className={showFilters ? 'filter-action active' : 'filter-action'} onClick={() => setShowFilters(value => !value)}>
+            <Filter size={18} /> Filters
+          </button>
         </div>
+
+        {showFilters && (
+          <section className="filter-panel">
+            <div className="filter-panel-heading">
+              <h2>Filters</h2>
+              <button type="button" className="clear-filters" onClick={clearFilters}>Clear filters</button>
+            </div>
+            {hasFilterOptions ? (
+              <div className="filter-grid">
+                {filterFields.map(field => (
+                  <label key={field}>
+                    <span>{label(field)}</span>
+                    <select value={query[field] || ''} onChange={event => updateFilter(field, event.target.value)}>
+                      <option value="">Any</option>
+                      {(filters[field] || []).map(value => <option key={value} value={value}>{value}</option>)}
+                    </select>
+                  </label>
+                ))}
+              </div>
+            ) : (
+              <p className="filter-empty">Upload images to generate dynamic filter options.</p>
+            )}
+          </section>
+        )}
+
+        {activeFilterEntries.length > 0 && (
+          <div className="active-filters">
+            {activeFilterEntries.map(([field, value]) => (
+              <button key={field} type="button" onClick={() => updateFilter(field, '')}>
+                {label(field)}: {value} <X size={14} />
+              </button>
+            ))}
+          </div>
+        )}
 
         <section className="tag-section">
           <h2>Popular Tags</h2>
