@@ -170,6 +170,7 @@ public class GarmentClassifier {
 
     private String paletteName(int ar, int ag, int ab) {
         if (Math.max(ar, Math.max(ag, ab)) - Math.min(ar, Math.min(ag, ab)) < 25) return "Neutral monochrome";
+        if (ar > ab + 18 && ag > ab + 10 && Math.abs(ar - ag) < 70) return "Metallic gold/warm";
         if (ar > ag && ar > ab) return ar > 185 && ag > 125 ? "Blush/warm neutral" : "Warm red/earth";
         if (ag > ar && ag > ab) return "Green/natural";
         return ab > 150 && ar < 120 ? "Cool blue/indigo" : "Soft cool tones";
@@ -178,9 +179,10 @@ public class GarmentClassifier {
     private String inferredGarmentType(VisualProfile profile) {
         double aspect = (double) profile.height / Math.max(1, profile.width);
         if (isFullLengthDressSilhouette(profile)) return "Dress";
+        if (isMetallicOccasionDress(profile)) return "Dress";
         if (aspect > 1.35 && profile.brightness > 0.55) return "Dress";
         if (aspect > 1.15 && profile.detail > 0.16) return "Skirt";
-        if (profile.brightness < 0.34) return profile.bucket(2) == 0 ? "Coat" : "Jacket";
+        if (profile.brightness < 0.34 && profile.saturation < 0.12) return profile.bucket(2) == 0 ? "Coat" : "Jacket";
         return switch (profile.bucket(7)) {
             case 0 -> "Dress";
             case 1 -> "Jacket";
@@ -195,6 +197,7 @@ public class GarmentClassifier {
     private String inferredStyle(VisualProfile profile) {
         if (isCulturalOccasionwear(profile)) return "Traditional / cultural occasionwear";
         if (isWarmStatementDress(profile)) return "Runway eveningwear";
+        if (isMetallicOccasionDress(profile)) return "Metallic occasionwear";
         if (profile.detail > 0.18 && profile.saturation > 0.24) return "Print-focused";
         if (profile.saturation < 0.12 && profile.brightness > 0.62) return "Minimalist";
         if (profile.brightness < 0.36) return "Streetwear";
@@ -211,6 +214,7 @@ public class GarmentClassifier {
     private String inferredMaterial(VisualProfile profile) {
         if (isCulturalOccasionwear(profile)) return "Embellished tulle or net";
         if (isWarmStatementDress(profile)) return "Stretch crepe or jersey";
+        if (isMetallicOccasionDress(profile)) return "Metallic satin or lamé";
         if (profile.brightness > 0.68 && profile.saturation < 0.18) return "Silk or satin";
         if (profile.detail > 0.20) return "Textured woven";
         if (profile.blue > profile.red + 20) return "Denim";
@@ -226,6 +230,7 @@ public class GarmentClassifier {
     private String inferredPattern(VisualProfile profile) {
         if (isCulturalOccasionwear(profile)) return "Embroidered or embellished";
         if (isWarmStatementDress(profile)) return "Beaded or embellished";
+        if (isMetallicOccasionDress(profile)) return "Metallic sheen";
         if (profile.detail > 0.22 && profile.saturation > 0.20) return "Printed";
         if (profile.detail > 0.16) return "Embroidered or embellished";
         if (profile.saturation < 0.11) return "Solid";
@@ -241,6 +246,7 @@ public class GarmentClassifier {
     private String inferredOccasion(VisualProfile profile) {
         if (isCulturalOccasionwear(profile)) return "Cultural ceremony / formal event";
         if (isWarmStatementDress(profile)) return "Evening";
+        if (isMetallicOccasionDress(profile)) return "Evening";
         if (profile.brightness > 0.66 && profile.detail > 0.14) return "Evening";
         if (profile.brightness < 0.36) return "Street style";
         return switch (profile.bucket(4)) {
@@ -295,6 +301,11 @@ public class GarmentClassifier {
 
     private boolean isBlushFormalPalette(VisualProfile profile) {
         return profile.palette.equals("Blush/warm neutral") || (profile.red > profile.blue + 8 && profile.brightness > 0.52 && profile.saturation < 0.32);
+    }
+
+    private boolean isMetallicOccasionDress(VisualProfile profile) {
+        return profile.palette.equals("Metallic gold/warm")
+                || (profile.red > profile.blue + 18 && profile.green > profile.blue + 10 && profile.saturation > 0.16);
     }
 
     private String articleFor(String phrase) {
