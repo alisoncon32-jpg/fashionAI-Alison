@@ -38,6 +38,7 @@ public class GarmentClassifier {
         attrs.put("consumerProfile", pick(hints, Map.of(
                 "luxury", "Luxury consumer", "genz", "Gen Z trend seeker", "artisan", "Craft-focused buyer",
                 "professional", "Urban professional"), inferredConsumerProfile(profile)));
+        attrs.put("culturalInfluence", inferredCulturalInfluence(profile, attrs));
         attrs.put("trendNotes", trendNotes(attrs));
         attrs.put("visualSignature", profile.signature);
         attrs.put("continent", valueOr(context.get("continent"), "Unspecified"));
@@ -46,12 +47,15 @@ public class GarmentClassifier {
         attrs.put("year", yearFrom(context.getOrDefault("capturedAt", "")));
         attrs.put("month", monthFrom(context.getOrDefault("capturedAt", "")));
 
+        String culturalSentence = attrs.get("culturalInfluence").equals("None detected")
+                ? ""
+                : " It also shows " + attrs.get("culturalInfluence").toLowerCase(Locale.ROOT) + ".";
         String description = "AI classification suggests a " + attrs.get("style").toLowerCase(Locale.ROOT)
                 + " " + attrs.get("garmentType").toLowerCase(Locale.ROOT)
                 + " in a " + attrs.get("colorPalette").toLowerCase(Locale.ROOT)
                 + " palette, with " + attrs.get("pattern").toLowerCase(Locale.ROOT)
                 + " surface interest. It appears relevant for " + attrs.get("occasion").toLowerCase(Locale.ROOT)
-                + " and a " + attrs.get("consumerProfile").toLowerCase(Locale.ROOT) + ".";
+                + " and " + articleFor(attrs.get("consumerProfile")) + " " + attrs.get("consumerProfile").toLowerCase(Locale.ROOT) + "." + culturalSentence;
         return new ClassificationResult(description, attrs);
     }
 
@@ -155,6 +159,7 @@ public class GarmentClassifier {
 
     private String inferredGarmentType(VisualProfile profile) {
         double aspect = (double) profile.height / Math.max(1, profile.width);
+        if (isFullLengthDressSilhouette(profile)) return "Dress";
         if (aspect > 1.35 && profile.brightness > 0.55) return "Dress";
         if (aspect > 1.15 && profile.detail > 0.16) return "Skirt";
         if (profile.brightness < 0.34) return profile.bucket(2) == 0 ? "Coat" : "Jacket";
@@ -170,6 +175,8 @@ public class GarmentClassifier {
     }
 
     private String inferredStyle(VisualProfile profile) {
+        if (isCulturalOccasionwear(profile)) return "Traditional / cultural occasionwear";
+        if (isWarmStatementDress(profile)) return "Runway eveningwear";
         if (profile.detail > 0.18 && profile.saturation > 0.24) return "Print-focused";
         if (profile.saturation < 0.12 && profile.brightness > 0.62) return "Minimalist";
         if (profile.brightness < 0.36) return "Streetwear";
@@ -184,6 +191,8 @@ public class GarmentClassifier {
     }
 
     private String inferredMaterial(VisualProfile profile) {
+        if (isCulturalOccasionwear(profile)) return "Embellished tulle or net";
+        if (isWarmStatementDress(profile)) return "Stretch crepe or jersey";
         if (profile.brightness > 0.68 && profile.saturation < 0.18) return "Silk or satin";
         if (profile.detail > 0.20) return "Textured woven";
         if (profile.blue > profile.red + 20) return "Denim";
@@ -197,6 +206,8 @@ public class GarmentClassifier {
     }
 
     private String inferredPattern(VisualProfile profile) {
+        if (isCulturalOccasionwear(profile)) return "Embroidered or embellished";
+        if (isWarmStatementDress(profile)) return "Beaded or embellished";
         if (profile.detail > 0.22 && profile.saturation > 0.20) return "Printed";
         if (profile.detail > 0.16) return "Embroidered or embellished";
         if (profile.saturation < 0.11) return "Solid";
@@ -210,6 +221,8 @@ public class GarmentClassifier {
     }
 
     private String inferredOccasion(VisualProfile profile) {
+        if (isCulturalOccasionwear(profile)) return "Cultural ceremony / formal event";
+        if (isWarmStatementDress(profile)) return "Evening";
         if (profile.brightness > 0.66 && profile.detail > 0.14) return "Evening";
         if (profile.brightness < 0.36) return "Street style";
         return switch (profile.bucket(4)) {
@@ -221,12 +234,55 @@ public class GarmentClassifier {
     }
 
     private String inferredConsumerProfile(VisualProfile profile) {
+        if (isCulturalOccasionwear(profile)) return "Cultural occasionwear shopper";
+        if (isWarmStatementDress(profile)) return "Occasion-led shopper";
         return switch (profile.bucket(4)) {
             case 0 -> "Design-conscious urban customer";
             case 1 -> "Gen Z trend seeker";
             case 2 -> "Craft-focused buyer";
             default -> "Occasion-led shopper";
         };
+    }
+
+    private String inferredCulturalInfluence(VisualProfile profile, Map<String, String> attrs) {
+        String style = attrs.getOrDefault("style", "");
+        String pattern = attrs.getOrDefault("pattern", "");
+        if (style.contains("cultural") || isCulturalOccasionwear(profile)) {
+            return "South Asian-inspired formalwear cues, including embellished dress construction and draped overlay";
+        }
+        if (pattern.toLowerCase(Locale.ROOT).contains("embroidered") && attrs.getOrDefault("garmentType", "").equals("Dress")) {
+            return "Cultural or artisanal embellishment cues";
+        }
+        return "None detected";
+    }
+
+    private boolean isFullLengthDressSilhouette(VisualProfile profile) {
+        double aspect = (double) profile.height / Math.max(1, profile.width);
+        return aspect > 1.22 && (isWarmRedPalette(profile) || isBlushFormalPalette(profile) || profile.brightness > 0.52);
+    }
+
+    private boolean isWarmStatementDress(VisualProfile profile) {
+        double aspect = (double) profile.height / Math.max(1, profile.width);
+        return aspect > 1.18 && isWarmRedPalette(profile) && profile.saturation > 0.18;
+    }
+
+    private boolean isCulturalOccasionwear(VisualProfile profile) {
+        double aspect = (double) profile.height / Math.max(1, profile.width);
+        return aspect > 1.18 && isBlushFormalPalette(profile) && (profile.detail > 0.07 || profile.brightness > 0.58);
+    }
+
+    private boolean isWarmRedPalette(VisualProfile profile) {
+        return profile.red > profile.green + 12 && profile.red > profile.blue + 12 && profile.saturation > 0.16;
+    }
+
+    private boolean isBlushFormalPalette(VisualProfile profile) {
+        return profile.palette.equals("Blush/warm neutral") || (profile.red > profile.blue + 8 && profile.brightness > 0.52 && profile.saturation < 0.32);
+    }
+
+    private String articleFor(String phrase) {
+        if (phrase == null || phrase.isBlank()) return "a";
+        char first = Character.toLowerCase(phrase.charAt(0));
+        return "aeiou".indexOf(first) >= 0 ? "an" : "a";
     }
 
     private String inferSeason(String capturedAt) {
