@@ -50,6 +50,54 @@ Open `http://localhost:5173`. The Vite dev server proxies `/api` to the Java bac
 
 If you prefer not to install frontend packages, the backend also serves the checked-in static fallback at `http://localhost:8080`.
 
+## API Configuration
+
+The app uses the OpenAI Responses API for multimodal garment classification.
+
+Required for real AI classification:
+
+```bash
+export OPENAI_API_KEY=your_api_key_here
+```
+
+Optional model override:
+
+```bash
+export OPENAI_MODEL=gpt-4.1
+```
+
+Recommended local startup:
+
+```bash
+cd app/backend
+export OPENAI_API_KEY=your_api_key_here
+export OPENAI_MODEL=gpt-4.1
+./run.sh
+```
+
+Then start the React app in another terminal:
+
+```bash
+cd app/frontend
+npm install
+npm run dev
+```
+
+Important notes:
+
+- Do not commit API keys to git.
+- Keep secrets in environment variables, a local shell profile, or your deployment secret manager.
+- If `OPENAI_API_KEY` is missing or the API call fails, the backend falls back to a local heuristic classifier so the app remains usable for demos.
+- The fallback is less accurate and should not be used for model-quality evaluation.
+- The backend currently sends the uploaded image as a base64 image input to the OpenAI Responses API and asks for a JSON object containing the rich description and structured fashion attributes.
+
+Relevant implementation files:
+
+```text
+app/backend/src/main/java/com/fashion/classifier/OpenAIVisionClassifier.java
+app/backend/src/main/java/com/fashion/classifier/GarmentClassifier.java
+```
+
 ## Core Workflow
 
 1. Upload a garment image with optional designer, date, and location context.
