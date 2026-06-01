@@ -107,6 +107,34 @@ app/backend/src/main/java/com/fashion/classifier/GarmentClassifier.java
 5. Full-text search covers AI descriptions, metadata, and designer annotations.
 6. Designers can add tags, notes, and observations that remain distinct from AI-generated metadata.
 
+## Architecture Notes
+
+The app is intentionally small and reviewable. It uses a Java backend with the built-in `HttpServer` rather than Spring Boot so it can run locally without Maven or Gradle. The React frontend is served through Vite during development and talks to the backend through `/api` routes.
+
+Backend responsibilities:
+
+- Accept multipart image uploads through `POST /api/images`.
+- Save image files under `app/backend/data/uploads`.
+- Send images to the OpenAI multimodal classifier when `OPENAI_API_KEY` is configured.
+- Fall back to a local heuristic classifier when no API key is available, so the demo remains runnable.
+- Store image records, AI metadata, and designer annotations in an in-memory repository for the proof of concept.
+- Generate dynamic filter values from the current records through `GET /api/filters`.
+- Apply full-text search and structured filters in `ImageRepository`.
+
+Frontend responsibilities:
+
+- Provide a design-library style homepage with upload, search, popular tags, categories, and visual image cards.
+- Compress large images in the browser before upload to keep the upload flow responsive.
+- Render AI-generated metadata separately from designer annotations.
+- Request dynamic filter options from the backend instead of hardcoding available values.
+
+Key trade-offs:
+
+- In-memory metadata keeps setup simple, but records are lost when the Java backend restarts. Uploaded image files remain on disk.
+- The local fallback classifier exists only for demo resilience. Real model quality depends on the OpenAI multimodal path.
+- Search is implemented as substring matching across combined text. This is simple and transparent, but semantic search would require embeddings or a search index.
+- The app does not include authentication, multi-user ownership, or cloud storage because the assignment prioritizes the upload/classify/search/annotate workflow.
+
 ## Search + Filtering
 
 The search and filtering workflow is implemented end to end in the Java API and React UI.
@@ -162,9 +190,34 @@ Current local fixture results are intentionally transparent: the fallback classi
 - Local JSON persistence keeps setup simple; a team deployment should use Postgres/S3 or similar.
 - The UI favors fast upload, dynamic filtering, and annotation clarity over account management or collaboration features.
 
-## Next Improvements
+## Future Development
 
-- Persist metadata in a real database so AI results survive backend restarts.
-- Add authenticated designer profiles and shared team libraries.
-- Store vector embeddings for semantic image/text search.
-- Expand evaluation with real labeled images from Pexels, DeepFashion, Fashionpedia, or a team-owned image library.
+Near-term improvements:
+
+- Persist metadata in PostgreSQL, MySQL, or SQLite so AI results and annotations survive backend restarts.
+- Store uploaded images in S3, GCS, or another object store instead of local disk for easier deployment.
+- Add a review/edit flow so designers can correct AI-generated attributes and improve future evaluation labels.
+- Add loading, error, and retry states around the OpenAI classification call so API failures are clearer in the UI.
+- Include more contextual upload fields, such as designer, city, country, capture date, source, collection, and inspiration board.
+
+Model and evaluation improvements:
+
+- Build a real 50-100 image labeled evaluation set from open-source fashion/street-style images.
+- Track per-attribute accuracy for garment type, style, material, occasion, cultural influence, and location context.
+- Compare fallback results against OpenAI multimodal results to make the model-quality gap explicit.
+- Add confidence or uncertainty fields so low-confidence AI classifications can be reviewed by a designer.
+- Use designer corrections as ground truth for future regression tests.
+
+Search and discovery improvements:
+
+- Add vector embeddings for semantic search, so queries like `artisan market`, `embroidered neckline`, or `red runway evening dress` retrieve conceptually related images even without exact keyword matches.
+- Add saved filters, saved searches, and inspiration boards.
+- Add similarity search, such as "find images like this one."
+- Add category management so users can rename, merge, or pin AI-generated categories.
+
+Product and deployment improvements:
+
+- Add authenticated designer accounts and team libraries.
+- Add role-based access for private collections and shared mood boards.
+- Add background processing for large uploads and batch imports.
+- Add deployment scripts or Docker packaging for a production-like environment.
