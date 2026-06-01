@@ -59,6 +59,28 @@ If you prefer not to install frontend packages, the backend also serves the chec
 5. Full-text search covers AI descriptions, metadata, and designer annotations.
 6. Designers can add tags, notes, and observations that remain distinct from AI-generated metadata.
 
+## Search + Filtering
+
+The search and filtering workflow is implemented end to end in the Java API and React UI.
+
+- Visual grid: uploaded images render as responsive cards in the design library.
+- Full-text search: the search box calls `GET /api/images?search=<query>` and matches image descriptions, AI metadata, file names, designer names, tags, notes, and observations. Natural queries such as `embroidered neckline` or `artisan market` are supported through substring matching across the combined searchable text.
+- Dynamic filters: the frontend calls `GET /api/filters`; the backend generates filter options from the current uploaded records rather than hardcoding values in the UI.
+- Garment filters: `garmentType`, `style`, `material`, `colorPalette`, `pattern`, `occasion`, `consumerProfile`, and `trendNotes`.
+- Context filters: `continent`, `country`, `city`, `year`, `month`, `season`, and `designer`.
+- Combined filtering: search and filters can be used together, for example `search=embroidered&country=India&occasion=Cultural ceremony / formal event`.
+
+Current API endpoints:
+
+```text
+GET  /api/images
+GET  /api/images?search=embroidered%20neckline
+GET  /api/images?garmentType=Dress&season=Spring
+GET  /api/filters
+POST /api/images
+POST /api/images/{id}/annotations
+```
+
 ## Tests
 
 From the repository root:
